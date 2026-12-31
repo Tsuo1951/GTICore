@@ -4,7 +4,9 @@
   "compatibilityLevel": "JAVA_17",
   "minVersion": "0.8",
   "refmap": "mixins.gticore.refmap.json",
-  "mixins": [],
+  "mixins": [
+    "FilePackResourcesMixin"
+  ],
   "client": [],
   "injectors": {
     "defaultRequire": 1
