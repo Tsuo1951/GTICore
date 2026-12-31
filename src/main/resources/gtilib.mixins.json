@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "com.tsuo1951.gtilib.mixins",
+  "compatibilityLevel": "JAVA_17",
+  "minVersion": "0.8",
+  "refmap": "mixins.gtilib.refmap.json",
+  "mixins": [],
+  "client": [
+    "gtceu.PreviewFaceCullingMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
