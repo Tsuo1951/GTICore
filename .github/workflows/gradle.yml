@@ -1,18 +1,10 @@
 name: Build GTICore
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: build-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   build:
@@ -21,6 +13,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -32,20 +26,13 @@ jobs:
         timeout-minutes: 25
         run: |
           chmod +x gradlew
-          for attempt in 1 2 3; do
-            if ./gradlew build --no-daemon --stacktrace; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              echo "Build failed (attempt $attempt/3). Retrying in 30 seconds."
-              sleep 30
-            fi
-          done
-          exit 1
+          ./gradlew spotlessApply
+          ./gradlew build
 
       - name: Upload JARs
         uses: actions/upload-artifact@v4
         with:
           name: GTICore
-          path: build/libs/*.jar
+          path: build/libs/gticore-*.jar
+          archive: false
           if-no-files-found: error
