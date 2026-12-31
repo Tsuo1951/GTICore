@@ -173,6 +173,9 @@ dependencies {
 mixin {
     add sourceSets.main, "mixins.${mod_id}.refmap.json"
     config "${mod_id}.mixins.json"
+
+	add sourceSets.main, "mixins.gtilib.refmap.json"
+    config "gtilib.mixins.json"
 }
 
 tasks.named('processResources', ProcessResources).configure {
