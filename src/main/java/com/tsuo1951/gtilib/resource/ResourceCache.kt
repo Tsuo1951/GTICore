@@ -27,6 +27,7 @@ internal class ResourceCache private constructor(
 
     @Synchronized
     fun put(key: String, paths: List<String>) {
+        if (groups[key] == paths) return
         groups[key] = paths
         scheduleWrite()
     }
@@ -45,13 +46,14 @@ internal class ResourceCache private constructor(
         if (stamp != null) enqueue(this)
     }
 
-    private fun saveSnapshot() {
-        val target = stamp ?: return
-        try {
+    private fun saveSnapshot(): Boolean {
+        val target = stamp ?: return false
+        return try {
             val snapshot = synchronized(this) { HashMap(groups) }
             write(target, snapshot)
         } catch (e: Exception) {
             logger.debug("Could not save resource index for {}", target.archive, e)
+            false
         }
     }
 
@@ -65,6 +67,7 @@ internal class ResourceCache private constructor(
         private val misses = AtomicInteger()
         private val dirty = LinkedHashSet<ResourceCache>()
         private var scheduled: ScheduledFuture<*>? = null
+        private var writing = false
         private var reachedMenu = false
         private val writer by lazy {
             val factory = ThreadFactory { task ->
@@ -93,25 +96,45 @@ internal class ResourceCache private constructor(
             } catch (e: RuntimeException) {
                 scheduled = null
                 dirty.clear()
-                logger.debug("Could not schedule resource index writes", e)
+                logger.warn("Could not schedule resource index writes", e)
             }
         }
 
         private fun flush() {
             val batch = synchronized(this) {
                 scheduled = null
+                writing = true
                 dirty.toList().also { dirty.clear() }
             }
             // Never hold the queue lock during a pack snapshot or disk access.
-            for (cache in batch) cache.saveSnapshot()
+            val start = System.nanoTime()
+            val saved = batch.count { it.saveSnapshot() }
+            val elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)
+            synchronized(this) {
+                writing = false
+                logger.info(
+                    "[GTI cache] Batch finished | saved={} | skipped/failed={} | pending={} | {} ms",
+                    saved,
+                    batch.size - saved,
+                    dirty.size,
+                    elapsed,
+                )
+            }
         }
 
         @JvmStatic
+        fun onTitleScreen() = onStartupComplete("title")
+
+        @JvmStatic
         @Synchronized
-        fun onTitleScreen() {
+        fun onStartupComplete(milestone: String) {
             reachedMenu = true
-            logger.info("Resource indexes at title screen: {} loaded from disk, {} cold", hits.get(), misses.get())
-            if (dirty.isNotEmpty() && scheduled?.cancel(false) == true) schedule(0L)
+            logger.info("[GTI cache] At {} | disk={} | cold={}", milestone, hits.get(), misses.get())
+            if (dirty.isEmpty()) {
+                if (!writing) logger.info("[GTI cache] No writes queued | pending=0")
+            } else if (scheduled?.cancel(false) == true) {
+                schedule(0L)
+            }
         }
 
         fun open(source: Path, kind: String): ResourceCache {
@@ -150,16 +173,29 @@ internal class ResourceCache private constructor(
                 repeat(count) {
                     val key = input.readUTF()
                     if (!ResourceCatalog.isValidPath(key) || groups.containsKey(key)) return null
-                    val parts = key.split('/', limit = 3)
-                    val expectedParts = if (kind == "zip") 2 else 3
-                    if (parts.size != expectedParts) return null
-                    if (parts[0] != "assets" && parts[0] != "data") return null
-                    if (kind != "zip" && kind != parts[0]) return null
-                    val directory = parts.getOrNull(2)
-                    val prefix = directory?.let { "$it/" }
                     val size = input.readInt()
                     if (size !in 0..remaining) return null
                     remaining -= size
+                    // A single-component key is reserved for the root's namespaces.
+                    // Existing directory-only indexes remain readable on the first upgrade.
+                    if (kind != "zip" && key == kind) {
+                        if (size !in 1..MAX_GROUPS) return null
+                        val names = ArrayList<String>(size)
+                        repeat(size) {
+                            val name = input.readUTF()
+                            if (!ResourceCatalog.validNamespace(name) || (names.isNotEmpty() && name <= names.last())) return null
+                            names.add(name)
+                        }
+                        groups[key] = names
+                        return@repeat
+                    }
+                    val parts = key.split('/', limit = 3)
+                    if (parts.size != (if (kind == "zip") 2 else 3)) return null
+                    if (parts[0] != "assets" && parts[0] != "data") return null
+                    if (kind != "zip" && kind != parts[0]) return null
+                    if (!ResourceCatalog.validNamespace(parts[1])) return null
+                    val directory = parts.getOrNull(2)
+                    val prefix = directory?.let { "$it/" }
                     val paths = ArrayList<String>(size)
                     repeat(size) {
                         val path = input.readUTF()
@@ -176,8 +212,8 @@ internal class ResourceCache private constructor(
             }
         }
 
-        private fun write(stamp: ResourceFingerprint, groups: Map<String, List<String>>) {
-            if (groups.size > MAX_GROUPS || groups.values.sumOf { it.size.toLong() } > MAX_FILES.toLong()) return
+        private fun write(stamp: ResourceFingerprint, groups: Map<String, List<String>>): Boolean {
+            if (groups.size > MAX_GROUPS || groups.values.sumOf { it.size.toLong() } > MAX_FILES.toLong()) return false
             val file = stamp.destination
             Files.createDirectories(file.parent)
             val temp = Files.createTempFile(file.parent, "gti-", ".tmp")
@@ -194,13 +230,15 @@ internal class ResourceCache private constructor(
                         output.writeUTF(key)
                         output.writeInt(names.size)
                         for (name in names) output.writeUTF(name)
-                        if (output.size().toLong() > MAX_BYTES) return
+                        if (output.size().toLong() > MAX_BYTES) return false
                     }
                     output.writeLong(crc.value)
                 }
                 if (stamp.stillCurrent() && Files.size(temp) <= MAX_BYTES) {
                     Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                    return true
                 }
+                return false
             } finally {
                 Files.deleteIfExists(temp)
             }

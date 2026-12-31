@@ -1,7 +1,9 @@
 package com.tsuo1951.gticore.client;
 
 import com.tsuo1951.gticore.GTICore;
+import com.tsuo1951.gtilib.resource.DirectResourceCache;
 import com.tsuo1951.gtilib.resource.ResourceCache;
+import com.tsuo1951.gtilib.resource.StartupProfile;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -9,6 +11,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.ForgeHooksClient;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -21,19 +24,35 @@ import java.util.concurrent.TimeUnit;
 public final class StartupTimeOverlay {
 
     private static Component label;
+    private static boolean skippedTitle;
 
     private StartupTimeOverlay() {}
 
     @SubscribeEvent
+    public static void onLogin(ClientPlayerNetworkEvent.LoggingIn event) {
+        if (label != null || skippedTitle) return;
+        // Quick Play can bypass the menu. Never include a play session in the title timer.
+        skippedTitle = true;
+        finishStartup(System.nanoTime(), "login");
+    }
+
+    private static void finishStartup(long end, String milestone) {
+        DirectResourceCache.finishStartup();
+        StartupProfile.report(GTICore.LOAD_START_NANOS, end, milestone);
+        ResourceCache.onStartupComplete(milestone);
+    }
+
+    @SubscribeEvent
     public static void onScreenRendered(ScreenEvent.Render.Post event) {
-        if (!(event.getScreen() instanceof TitleScreen title)) return;
+        if (skippedTitle || !(event.getScreen() instanceof TitleScreen title)) return;
         Minecraft client = Minecraft.getInstance();
         if (client.screen != title || client.getOverlay() != null) return;
 
         // Capture once, even when returning to the title screen or reloading packs.
         if (label == null) {
+            long titleTime = System.nanoTime();
             label = captureTime();
-            ResourceCache.onTitleScreen();
+            finishStartup(titleTime, "title");
         }
 
         Font font = client.font;

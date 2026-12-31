@@ -10,18 +10,71 @@ import java.util.EnumMap
 import java.util.function.BiConsumer
 import java.util.function.Supplier
 
-/** A mod can expose a filtered filesystem. Only index the directories Forge actually requests. */
+/** One index per Forge pack. Never index a directory outside the mod's filtered filesystem. */
 class PathResourceIndex(private val archive: Path) {
-    private val roots = EnumMap<ResourceCatalog.Root, Path>(ResourceCatalog.Root::class.java)
-    private val namespaces = EnumMap<ResourceCatalog.Root, Set<String>>(ResourceCatalog.Root::class.java)
-    private val caches = EnumMap<ResourceCatalog.Root, ResourceCache>(ResourceCatalog.Root::class.java)
+    private class Tree(val cache: ResourceCache) {
+        private var path: Path? = null
+        val bases = HashMap<String, Path>()
+        var namespaces: Set<String>? = null
 
-    @Synchronized
-    fun rememberNamespaces(root: ResourceCatalog.Root, names: Set<String>) {
-        namespaces[root] = names.toSet()
+        fun root(source: Supplier<Path>): Path = path ?: source.get().toAbsolutePath().also { path = it }
     }
 
+    private val trees = EnumMap<ResourceCatalog.Root, Tree>(ResourceCatalog.Root::class.java)
+
+    private fun tree(root: ResourceCatalog.Root): Tree {
+        return trees.getOrPut(root) { Tree(ResourceCache.open(archive, root.folder)) }
+    }
+
+    @Synchronized
+    fun cachedNamespaces(root: ResourceCatalog.Root): Set<String>? {
+        if (!StartupProfile.namespaces) return null
+        val tree = tree(root)
+        val names = tree.namespaces
+        if (names != null) {
+            if (names.isEmpty()) return null
+            StartupProfile.Counter.NS_MEMORY.increment()
+            return HashSet(names)
+        }
+        val saved = tree.cache.get(root.folder) ?: return null
+        StartupProfile.Counter.NS_DISK.increment()
+        tree.namespaces = saved.toSet()
+        // Consumers may modify the returned set. Never lend them the index's own copy.
+        return HashSet(saved)
+    }
+
+    @JvmOverloads
+    @Synchronized
+    fun rememberNamespaces(root: ResourceCatalog.Root, names: Set<String>, source: Supplier<Path>? = null) {
+        StartupProfile.Counter.NS_FORGE.increment()
+        val tree = tree(root)
+        tree.namespaces = names.toSet()
+        // Forge may return an empty set after an I/O failure, or assets if data is missing.
+        // Keep those answers out of persistent storage.
+        if (source == null || !StartupProfile.namespaces) return
+        if (names.isEmpty() || names.any { !ResourceCatalog.validNamespace(it) }) return
+        if (root == ResourceCatalog.Root.DATA && !Files.isDirectory(tree.root(source))) return
+        tree.cache.put(root.folder, names.sorted())
+    }
+
+    /** A combined pack asks every delegate, even if only one of them owns this namespace. */
+    @Synchronized
+    fun excludes(root: ResourceCatalog.Root, namespace: String): Boolean {
+        return trees[root]?.namespaces?.contains(namespace) == false
+    }
+
+    /** Original API for callers that require an already resolved file path. */
     fun list(
+        root: ResourceCatalog.Root,
+        namespace: String,
+        directory: String,
+        source: Supplier<Path>,
+        output: BiConsumer<String, Path>,
+    ): Boolean {
+        return listDeferred(root, namespace, directory, source) { path, base -> output.accept(path, base.resolve(path)) }
+    }
+
+    fun listDeferred(
         root: ResourceCatalog.Root,
         namespace: String,
         directory: String,
@@ -32,15 +85,19 @@ class PathResourceIndex(private val archive: Path) {
         val paths: List<String>
         try {
             synchronized(this) {
-                // A combined Forge pack asks each delegate about namespaces owned by other mods.
-                if (namespaces[root]?.contains(namespace) == false) return true
+                val tree = tree(root)
+                if (tree.namespaces?.contains(namespace) == false) return true
                 if (!ResourceCatalog.validNamespace(namespace) || !ResourceCatalog.isValidPath(directory)) return false
-                val tree = roots.getOrPut(root) { source.get() }
-                if (!tree.fileSystem.isReadOnly) return false
-                val index = caches.getOrPut(root) { ResourceCache.open(archive, root.folder) }
+                val folder = tree.root(source)
+                if (!folder.fileSystem.isReadOnly) return false
                 val key = "${root.folder}/$namespace/$directory"
-                base = tree.resolve(namespace)
-                paths = index.get(key) ?: collect(base, directory).also { index.put(key, it) }
+                val cached = tree.cache.get(key)
+                if (cached != null) {
+                    StartupProfile.Counter.DIRECTORY_HIT.increment()
+                    if (cached.isEmpty()) return true
+                }
+                base = tree.bases.getOrPut(namespace) { folder.resolve(namespace) }
+                paths = cached ?: collect(base, directory).also { tree.cache.put(key, it) }
             }
         } catch (_: IOException) {
             return false
@@ -54,12 +111,13 @@ class PathResourceIndex(private val archive: Path) {
             return false
         }
 
-        // Emit outside the lock. If downstream code throws, never replay partial output.
-        for (path in paths) output.accept(path, base.resolve(path))
+        // Pass the common base. The supplier resolves a file only if it survives pack priority and filtering.
+        for (path in paths) output.accept(path, base)
         return true
     }
 
     private fun collect(base: Path, directory: String): List<String> {
+        StartupProfile.Counter.DIRECTORY_SCAN.increment()
         val files = try {
             Files.find(base.resolve(directory), Int.MAX_VALUE, { _, attributes -> attributes.isRegularFile })
         } catch (_: NoSuchFileException) {
@@ -79,8 +137,6 @@ class PathResourceIndex(private val archive: Path) {
 
     @Synchronized
     fun clear() {
-        roots.clear()
-        namespaces.clear()
-        caches.clear()
+        trees.clear()
     }
 }
