@@ -170,11 +170,14 @@ dependencies {
     annotationProcessor 'org.projectlombok:lombok:1.18.24'
 }
 
+sourceSets {
+    gtilib
+}
+
 mixin {
     add sourceSets.main, "mixins.${mod_id}.refmap.json"
+	add sourceSets.gtilib, "mixins.gtilib.refmap.json"
     config "${mod_id}.mixins.json"
-
-	add sourceSets.main, "mixins.gtilib.refmap.json"
     config "gtilib.mixins.json"
 }
 
