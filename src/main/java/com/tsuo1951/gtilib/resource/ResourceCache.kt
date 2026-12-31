@@ -17,17 +17,36 @@ import java.util.zip.CRC32
 import java.util.zip.CheckedInputStream
 import java.util.zip.CheckedOutputStream
 
-/** A disposable, versioned index of names. Contents always come from the current pack. */
+/** A disposable, versioned index of names. Content caching is handled separately. */
 internal class ResourceCache private constructor(
-    private val stamp: ResourceFingerprint?,
+    internal val stamp: ResourceFingerprint?,
     private val groups: MutableMap<String, List<String>>,
     private val restored: Boolean = false,
 ) {
     @Synchronized
-    fun get(key: String): List<String>? = groups[key]
+    fun get(key: String): List<String>? {
+        groups[key]?.let { return it }
+        val rootEnd = key.indexOf('/', key.indexOf('/') + 1) + 1
+        var slash = key.lastIndexOf('/')
+        while (slash >= rootEnd) {
+            val parent = key.substring(0, slash)
+            val paths = groups[parent]
+            if (paths != null) {
+                val directory = key.substring(rootEnd)
+                // Files.find also returns a regular file when it is the starting point.
+                val children = trees.getOrPut(parent) { ResourceTree(paths) }.under(directory)
+                return if (children.isEmpty() && directory in paths) listOf(directory) else children
+            }
+            slash = key.lastIndexOf('/', slash - 1)
+        }
+        return null
+    }
+
+    private val trees = HashMap<String, ResourceTree>()
 
     @Synchronized
     fun put(key: String, paths: List<String>) {
+        trees.remove(key)
         groups[key] = paths
         scheduleWrite()
     }
@@ -57,7 +76,7 @@ internal class ResourceCache private constructor(
     }
 
     companion object {
-        private const val MAGIC = 0x47544901
+        private const val MAGIC = 0x47544902
         private const val MAX_GROUPS = 8192
         private const val MAX_FILES = 250000
         private const val MAX_BYTES = 16L * 1024 * 1024
@@ -156,14 +175,18 @@ internal class ResourceCache private constructor(
                 val archive = input.readUTF()
                 val length = input.readLong()
                 val modified = input.readLong()
+                val identity = input.readUTF()
                 val count = input.readInt()
                 if (count !in 0..MAX_GROUPS || count > entryLimit) return null
-                val index = SavedIndex(kind, archive, length, modified, HashMap(count))
+                val index = SavedIndex(kind, archive, length, modified, identity, HashMap(count))
                 if (stamp != null && !index.matches(stamp)) return null
                 val groups = index.groups
+                var characters = minOf(MAX_BYTES, entryLimit.toLong() * 128)
                 var remaining = minOf(MAX_FILES, entryLimit - count)
                 repeat(count) {
                     val key = input.readUTF()
+                    characters -= key.length.toLong()
+                    if (characters < 0) return null
                     if (!ResourceCatalog.isValidPath(key) || groups.containsKey(key)) return null
                     val parts = key.split('/', limit = 3)
                     val expectedParts = if (kind == "zip") 2 else 3
@@ -177,7 +200,9 @@ internal class ResourceCache private constructor(
                     remaining -= size
                     val paths = ArrayList<String>(size)
                     repeat(size) {
-                        val path = input.readUTF()
+                        val path = ResourceTree.read(input, paths.lastOrNull().orEmpty())
+                        characters -= path.length.toLong()
+                        if (characters < 0) return null
                         if (!ResourceCatalog.isValidPath(path)) return null
                         if (prefix != null && path != directory && !path.startsWith(prefix)) return null
                         if (kind == "zip" && paths.isNotEmpty() && path < paths.last()) return null
@@ -204,11 +229,12 @@ internal class ResourceCache private constructor(
                     output.writeUTF(stamp.archive.toString())
                     output.writeLong(stamp.size)
                     output.writeLong(stamp.modified)
+                    output.writeUTF(stamp.identity)
                     output.writeInt(groups.size)
                     for ((key, names) in groups) {
                         output.writeUTF(key)
                         output.writeInt(names.size)
-                        for (name in names) output.writeUTF(name)
+                        ResourceTree.write(output, names)
                         if (output.size().toLong() > MAX_BYTES) return
                     }
                     output.writeLong(crc.value)
@@ -223,14 +249,14 @@ internal class ResourceCache private constructor(
     }
 }
 
-
 internal class SavedIndex(
     private val kind: String,
     private val archive: String,
     private val length: Long,
     private val modified: Long,
+    private val identity: String,
     val groups: MutableMap<String, List<String>>,
 ) {
     fun matches(stamp: ResourceFingerprint): Boolean =
-        kind == stamp.kind && archive == stamp.archive.toString() && length == stamp.size && modified == stamp.modified
+        kind == stamp.kind && archive == stamp.archive.toString() && length == stamp.size && modified == stamp.modified && identity == stamp.identity
 }

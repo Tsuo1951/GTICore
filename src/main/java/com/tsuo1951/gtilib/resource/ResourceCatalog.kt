@@ -2,6 +2,7 @@ package com.tsuo1951.gtilib.resource
 
 import java.nio.file.Path
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Consumer
 import java.util.zip.ZipFile
 
@@ -13,6 +14,10 @@ class ResourceCatalog private constructor(
     private val assets: Map<String, List<String>>,
     private val data: Map<String, List<String>>,
 ) {
+    private val trees = ConcurrentHashMap<String, ResourceTree>()
+    var contentKey: String? = null
+        private set
+
     enum class Root(val folder: String) {
         ASSETS("assets"),
         DATA("data"),
@@ -28,15 +33,8 @@ class ResourceCatalog private constructor(
     /** Lists relative paths recursively. An empty directory selects the whole namespace. */
     fun forEachUnder(root: Root, namespace: String, directory: String, output: Consumer<String>) {
         val paths = index(root)[namespace] ?: return
-        val prefix = if (directory.isEmpty() || directory.endsWith('/')) directory else "$directory/"
-        // A directory entry is never stored, so the insertion point starts its range.
-        val result = paths.binarySearch(prefix)
-        var i = if (result < 0) result.inv() else result
-        while (i < paths.size) {
-            val path = paths[i++]
-            if (!path.startsWith(prefix)) break
-            output.accept(path)
-        }
+        val tree = trees.computeIfAbsent("${root.folder}/$namespace") { ResourceTree(paths) }
+        tree.under(directory.removeSuffix("/")).forEach { output.accept(it) }
     }
 
     private fun index(root: Root) = if (root == Root.ASSETS) assets else data
@@ -54,6 +52,7 @@ class ResourceCatalog private constructor(
             if (saved == null) {
                 val catalog = scan(archive)
                 cache.storeZip(catalog.assets, catalog.data)
+                catalog.contentKey = cache.stamp?.contentKey
                 return catalog
             }
 
@@ -63,7 +62,7 @@ class ResourceCatalog private constructor(
                 val map = if (key.startsWith("assets/")) assets else data
                 map[key.substringAfter('/')] = paths
             }
-            return ResourceCatalog(assets, data)
+            return ResourceCatalog(assets, data).also { it.contentKey = cache.stamp?.contentKey }
         }
 
         /** Reads entry names only. The caller retains ownership of [archive]. */
