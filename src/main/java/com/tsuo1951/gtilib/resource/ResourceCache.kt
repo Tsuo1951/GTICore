@@ -4,6 +4,7 @@ import net.minecraftforge.fml.loading.FMLEnvironment
 import org.apache.logging.log4j.LogManager
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -123,7 +124,7 @@ internal class ResourceCache private constructor(
             }
             if (stamp != null) {
                 try {
-                    val groups = read(stamp, kind)
+                    val groups = EarlyCacheLoader.take(stamp) ?: read(stamp, kind)
                     if (groups != null) {
                         hits.incrementAndGet()
                         return ResourceCache(stamp, groups, restored = true)
@@ -139,14 +140,28 @@ internal class ResourceCache private constructor(
         private fun read(stamp: ResourceFingerprint, kind: String): MutableMap<String, List<String>>? {
             val file = stamp.destination
             if (!Files.isRegularFile(file) || Files.size(file) !in 1L..MAX_BYTES) return null
+            return decode(Files.newInputStream(file), kind, stamp)?.groups
+        }
+
+        // A speculative read has no trusted source path yet. Check its header at handoff instead.
+        fun decode(
+            stream: InputStream,
+            kind: String,
+            stamp: ResourceFingerprint? = null,
+            entryLimit: Int = MAX_FILES + MAX_GROUPS,
+        ): SavedIndex? {
             val crc = CRC32()
-            DataInputStream(CheckedInputStream(Files.newInputStream(file).buffered(), crc)).use { input ->
-                if (input.readInt() != MAGIC || input.readUTF() != kind || input.readUTF() != stamp.archive.toString()) return null
-                if (input.readLong() != stamp.size || input.readLong() != stamp.modified) return null
+            DataInputStream(CheckedInputStream(stream.buffered(), crc)).use { input ->
+                if (input.readInt() != MAGIC || input.readUTF() != kind) return null
+                val archive = input.readUTF()
+                val length = input.readLong()
+                val modified = input.readLong()
                 val count = input.readInt()
-                if (count !in 0..MAX_GROUPS) return null
-                val groups = HashMap<String, List<String>>(count)
-                var remaining = MAX_FILES
+                if (count !in 0..MAX_GROUPS || count > entryLimit) return null
+                val index = SavedIndex(kind, archive, length, modified, HashMap(count))
+                if (stamp != null && !index.matches(stamp)) return null
+                val groups = index.groups
+                var remaining = minOf(MAX_FILES, entryLimit - count)
                 repeat(count) {
                     val key = input.readUTF()
                     if (!ResourceCatalog.isValidPath(key) || groups.containsKey(key)) return null
@@ -172,7 +187,7 @@ internal class ResourceCache private constructor(
                 }
                 val expected = crc.value
                 if (input.readLong() != expected || input.read() != -1) return null
-                return groups
+                return index
             }
         }
 
@@ -206,4 +221,16 @@ internal class ResourceCache private constructor(
             }
         }
     }
+}
+
+
+internal class SavedIndex(
+    private val kind: String,
+    private val archive: String,
+    private val length: Long,
+    private val modified: Long,
+    val groups: MutableMap<String, List<String>>,
+) {
+    fun matches(stamp: ResourceFingerprint): Boolean =
+        kind == stamp.kind && archive == stamp.archive.toString() && length == stamp.size && modified == stamp.modified
 }

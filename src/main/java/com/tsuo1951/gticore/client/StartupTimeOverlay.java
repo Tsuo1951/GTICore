@@ -1,6 +1,7 @@
 package com.tsuo1951.gticore.client;
 
 import com.tsuo1951.gticore.GTICore;
+import com.tsuo1951.gtilib.resource.EarlyCacheLoader;
 import com.tsuo1951.gtilib.resource.ResourceCache;
 import com.tsuo1951.gtilib.startup.StartupProfiler;
 
@@ -37,6 +38,7 @@ public final class StartupTimeOverlay {
             long now = System.nanoTime();
             label = captureTime();
             StartupProfiler.finish(GTICore.LOGGER, "First title screen", now);
+            EarlyCacheLoader.finish();
             ResourceCache.onTitleScreen();
         }
 
@@ -51,6 +53,7 @@ public final class StartupTimeOverlay {
     public static void onLogin(ClientPlayerNetworkEvent.LoggingIn event) {
         // Quick Play can enter a world without ever drawing the title screen.
         StartupProfiler.finish(GTICore.LOGGER, "First login", System.nanoTime());
+        EarlyCacheLoader.finish();
     }
 
     private static Component captureTime() {

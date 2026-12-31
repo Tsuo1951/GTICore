@@ -1,9 +1,12 @@
 package com.tsuo1951.gticore;
 
+import com.tsuo1951.gtilib.resource.EarlyCacheLoader;
+
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -17,6 +20,7 @@ public class GTICore {
     public static final GTRegistrate REGISTRATE = GTRegistrate.create(MOD_ID);
 
     public GTICore() {
+        if (FMLEnvironment.dist.isClient()) EarlyCacheLoader.start();
         REGISTRATE.registerRegistrate();
     }
 
@@ -24,3 +28,4 @@ public class GTICore {
         return new ResourceLocation(MOD_ID, path);
     }
 }
+
