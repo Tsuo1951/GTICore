@@ -8,12 +8,7 @@
     "FilePackResourcesMixin",
     "ForgePathPackResourcesMixin"
   ],
-  "client": [
-    "ModelJsonReaderMixin",
-    "ModelResourceHintMixin",
-    "ModelManagerTimingMixin",
-    "ModelBakeryTimingMixin"
-  ],
+  "client": [],
   "injectors": {
     "defaultRequire": 1
   }
