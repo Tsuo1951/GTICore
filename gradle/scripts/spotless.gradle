@@ -23,4 +23,13 @@ spotless {
         endWithNewline()
         eclipse('4.31').configFile(formatFile)
     }
+    kotlin {
+        target 'src/main/java/**/*.kt', 'src/main/kotlin/**/*.kt', 'src/test/java/**/*.kt', 'src/test/kotlin/**/*.kt'
+
+        ktlint().editorConfigOverride([
+            'indent_size': '4',
+            'ktlint_code_style': 'intellij_idea'
+        ])
+        endWithNewline()
+    }
 }
