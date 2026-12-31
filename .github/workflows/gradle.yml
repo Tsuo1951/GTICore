@@ -30,7 +30,7 @@ jobs:
           ./gradlew build
 
       - name: Upload JARs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: GTICore
           path: build/libs/gticore-*.jar
