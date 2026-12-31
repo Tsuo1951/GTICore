@@ -11,6 +11,7 @@ import org.apache.logging.log4j.Logger;
 @Mod(GTICore.MOD_ID)
 public class GTICore {
 
+    public static final long LOAD_START_NANOS = System.nanoTime();
     public static final String MOD_ID = "gticore";
     public static final Logger LOGGER = LogManager.getLogger();
     public static final GTRegistrate REGISTRATE = GTRegistrate.create(MOD_ID);

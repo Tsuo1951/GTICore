@@ -16,9 +16,11 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
 
 @Mixin(PathPackResources.class)
 abstract class ForgePathPackResourcesMixin {
@@ -40,15 +42,26 @@ abstract class ForgePathPackResourcesMixin {
             gti$checked = true;
             // Only Forge's standard mod pack factory, backed by an archive.
             if (getClass().getEnclosingClass() == ResourcePackLoader.class && Files.isRegularFile(getSource())) {
-                gti$index = new PathResourceIndex();
+                gti$index = new PathResourceIndex(getSource());
             }
         }
         return gti$index;
     }
 
+    @Inject(method = "getNamespaces", at = @At("RETURN"))
+    private void gti$rememberNamespaces(PackType type, CallbackInfoReturnable<Set<String>> cir) {
+        PathResourceIndex index = gti$getIndex();
+        if (index == null || cir.getReturnValue() == null) return;
+        if (type == PackType.CLIENT_RESOURCES || type == PackType.SERVER_DATA) {
+            index.rememberNamespaces(type == PackType.CLIENT_RESOURCES ? ResourceCatalog.Root.ASSETS : ResourceCatalog.Root.DATA,
+                    cir.getReturnValue());
+        }
+    }
+
     @Inject(method = "listResources", at = @At("HEAD"), cancellable = true)
     private void gti$listResources(PackType type, String namespace, String directory,
                                    PackResources.ResourceOutput output, CallbackInfo ci) {
+        if (type != PackType.CLIENT_RESOURCES && type != PackType.SERVER_DATA) return;
         PathResourceIndex index = gti$getIndex();
         if (index == null) return;
 

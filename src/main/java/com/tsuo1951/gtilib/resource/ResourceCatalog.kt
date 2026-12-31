@@ -1,7 +1,5 @@
 package com.tsuo1951.gtilib.resource
 
-import java.nio.file.Files
-import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.util.Collections
 import java.util.function.Consumer
@@ -15,11 +13,12 @@ class ResourceCatalog private constructor(
     private val assets: Map<String, List<String>>,
     private val data: Map<String, List<String>>,
 ) {
-    enum class Root { ASSETS, DATA }
+    enum class Root(val folder: String) {
+        ASSETS("assets"),
+        DATA("data"),
+    }
 
     fun namespaces(root: Root): Set<String> = Collections.unmodifiableSet(index(root).keys)
-
-    internal fun hasNamespace(root: Root, namespace: String): Boolean = index(root).containsKey(namespace)
 
     fun contains(root: Root, namespace: String, path: String): Boolean {
         val paths = index(root)[namespace] ?: return false
@@ -43,6 +42,30 @@ class ResourceCatalog private constructor(
     private fun index(root: Root) = if (root == Root.ASSETS) assets else data
 
     companion object {
+        @JvmStatic
+        fun loadZip(archive: ZipFile): ResourceCatalog {
+            val path = try {
+                Path.of(archive.name)
+            } catch (_: IllegalArgumentException) {
+                return scan(archive)
+            }
+            val cache = ResourceCache.open(path, "zip")
+            val saved = cache.restoreZip()
+            if (saved == null) {
+                val catalog = scan(archive)
+                cache.storeZip(catalog.assets, catalog.data)
+                return catalog
+            }
+
+            val assets = HashMap<String, List<String>>()
+            val data = HashMap<String, List<String>>()
+            for ((key, paths) in saved) {
+                val map = if (key.startsWith("assets/")) assets else data
+                map[key.substringAfter('/')] = paths
+            }
+            return ResourceCatalog(assets, data)
+        }
+
         /** Reads entry names only. The caller retains ownership of [archive]. */
         @JvmStatic
         fun scan(archive: ZipFile): ResourceCatalog {
@@ -61,26 +84,6 @@ class ResourceCatalog private constructor(
             for (paths in assets.values) paths.sort()
             for (paths in data.values) paths.sort()
             return ResourceCatalog(assets, data)
-        }
-
-        /** Indexes the visible files of an assets or data tree through its own filesystem. */
-        @JvmStatic
-        fun scanTree(root: Root, directory: Path): ResourceCatalog {
-            val index = HashMap<String, MutableList<String>>()
-            val files = try {
-                Files.find(directory, Int.MAX_VALUE, { _, attributes -> attributes.isRegularFile })
-            } catch (_: NoSuchFileException) {
-                null
-            }
-            val separator = directory.fileSystem.separator
-            files?.use { stream ->
-                stream.forEach { path ->
-                    val relative = directory.relativize(path).toString()
-                    add(index, if (separator == "/") relative else relative.replace(separator, "/"), 0)
-                }
-            }
-            for (paths in index.values) paths.sort()
-            return if (root == Root.ASSETS) ResourceCatalog(index, emptyMap()) else ResourceCatalog(emptyMap(), index)
         }
 
         internal fun validNamespace(namespace: String) = namespace.isNotEmpty() && namespace != "." && namespace != ".." && namespace.all(::isValidChar)

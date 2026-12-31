@@ -50,7 +50,7 @@ abstract class FilePackResourcesMixin {
             archive = getOrCreateZipFile();
             if (archive == null) return;
             if (gti$catalog == null) {
-                gti$catalog = ResourceCatalog.scan(archive);
+                gti$catalog = ResourceCatalog.loadZip(archive);
             }
             catalog = gti$catalog;
         }
