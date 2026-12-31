@@ -16,6 +16,7 @@ internal object EarlyCacheLoader {
     private val logger = LogManager.getLogger("GTILib")
     private val ready = HashMap<Path, SavedIndex>()
     private val requested = HashSet<Path>()
+    private var started = false
     private var prepared = 0
     private var used = 0
     private var loading = false
@@ -27,16 +28,19 @@ internal object EarlyCacheLoader {
     @JvmStatic
     @Synchronized
     fun start() {
-        if (active || !System.getProperty("gtilib.earlyCache", "true").toBoolean()) return
+        if (started || !System.getProperty("gtilib.earlyCache", "true").toBoolean()) return
+        started = true
         loading = true
         active = true
         try {
+            StartupContent.begin()
             Thread(::prefetch, "GTILib early cache").apply {
                 isDaemon = true
                 priority = Thread.MIN_PRIORITY
                 this.start()
             }
         } catch (e: RuntimeException) {
+            StartupContent.finish()
             active = false
             loading = false
             logger.debug("Could not start early cache loader", e)
@@ -48,6 +52,7 @@ internal object EarlyCacheLoader {
         try {
             val directory = ResourceFingerprint.cacheDirectory()
             if (!Files.isDirectory(directory, NOFOLLOW_LINKS)) return
+            StartupContent.restore(directory)
             val pattern = Regex("(assets|zip)-[0-9a-f]{32}\\.bin")
             var bytesLeft = BYTE_BUDGET
             var entriesLeft = ENTRY_BUDGET
@@ -109,6 +114,7 @@ internal object EarlyCacheLoader {
             requested.clear()
             if (loading) "still running" else "$workerMillis ms"
         }
+        StartupContent.finish()
         logger.info("[GTI startup] EarlyCacheLoader prepared {} indexes, used {}, worker {}", prepared, used, elapsed)
     }
 }

@@ -2,6 +2,7 @@ package com.tsuo1951.gticore.mixin;
 
 import com.tsuo1951.gtilib.resource.PathResourceIndex;
 import com.tsuo1951.gtilib.resource.ResourceCatalog;
+import com.tsuo1951.gtilib.resource.StartupContent;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackResources;
@@ -68,7 +69,12 @@ abstract class ForgePathPackResourcesMixin {
         ResourceCatalog.Root root = type == PackType.CLIENT_RESOURCES ? ResourceCatalog.Root.ASSETS : ResourceCatalog.Root.DATA;
         if (index.list(root, namespace, directory, () -> resolve(type.getDirectory()).toAbsolutePath(), (path, file) -> {
             ResourceLocation id = ResourceLocation.tryBuild(namespace, path);
-            if (id != null) output.accept(id, IoSupplier.create(file));
+            if (id == null) return;
+            var supplier = IoSupplier.create(file);
+            if (type == PackType.CLIENT_RESOURCES && StartupContent.accepts(path)) {
+                supplier = StartupContent.wrap(index.contentKey(root), namespace, path, supplier);
+            }
+            output.accept(id, supplier);
         })) {
             ci.cancel();
         }

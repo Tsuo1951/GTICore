@@ -1,6 +1,7 @@
 package com.tsuo1951.gticore.mixin;
 
 import com.tsuo1951.gtilib.resource.ResourceCatalog;
+import com.tsuo1951.gtilib.resource.StartupContent;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.FilePackResources;
@@ -60,7 +61,13 @@ abstract class FilePackResourcesMixin {
             ResourceLocation id = ResourceLocation.tryBuild(namespace, path);
             if (id == null) return;
             ZipEntry entry = archive.getEntry(prefix + path);
-            if (entry != null) output.accept(id, IoSupplier.create(archive, entry));
+            if (entry != null) {
+                var supplier = IoSupplier.create(archive, entry);
+                if (type == PackType.CLIENT_RESOURCES && entry.getSize() > 0 && entry.getSize() <= 32768) {
+                    supplier = StartupContent.wrap(catalog.getContentKey(), namespace, path, supplier);
+                }
+                output.accept(id, supplier);
+            }
         });
         ci.cancel();
     }

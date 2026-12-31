@@ -117,6 +117,14 @@ internal class ResourceCache private constructor(
             }
         }
 
+        fun submitContentWrite(task: Runnable) {
+            try {
+                writer.execute(task)
+            } catch (e: RuntimeException) {
+                logger.debug("Could not schedule content snapshot", e)
+            }
+        }
+
         private fun flush() {
             val batch = synchronized(this) {
                 scheduled = null

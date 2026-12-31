@@ -21,6 +21,9 @@ class PathResourceIndex(private val archive: Path) {
         namespaces[root] = names.toSet()
     }
 
+    @Synchronized
+    fun contentKey(root: ResourceCatalog.Root): String? = caches[root]?.stamp?.contentKey
+
     fun list(
         root: ResourceCatalog.Root,
         namespace: String,
