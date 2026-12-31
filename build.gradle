@@ -137,7 +137,7 @@ legacyForge {
 }
 jar {
     manifest.attributes([
-            "MixinConfigs": "gticore.mixins.json"
+            "MixinConfigs": "gticore.mixins.json,gtilib.mixins.json"
     ])
 }
 

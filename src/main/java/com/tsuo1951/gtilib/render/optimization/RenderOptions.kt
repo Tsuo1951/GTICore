@@ -1,0 +1,17 @@
+package com.tsuo1951.gtilib.render.optimization
+
+/** Read once on the client. No extra files, mixin plugins or mod discovery. */
+object RenderOptions {
+    private val enabled = flag("enabled", true)
+
+    @JvmField val items = enabled && flag("items", true)
+    @JvmField val bars = enabled && flag("bars", true)
+    @JvmField val rings = enabled && flag("rings", true)
+    @JvmField val fluids = enabled && flag("fluids", true)
+    @JvmField val sprites = fluids && flag("sprites", false)
+    @JvmField val preview = enabled && flag("preview", true)
+    @JvmField val stats = enabled && flag("stats", false)
+
+    private fun flag(key: String, default: Boolean): Boolean =
+        System.getProperty("gticore.render.$key")?.toBooleanStrictOrNull() ?: default
+}

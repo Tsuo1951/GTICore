@@ -6,7 +6,12 @@
   "refmap": "mixins.gticore.refmap.json",
   "mixins": [],
   "client": [
-    "gtceu.PreviewFaceCullingMixin"
+    "gtceu.PreviewFaceCullingMixin",
+    "gtceu.MultipartAccessor",
+    "gtceu.MachineItemMixin",
+    "gtceu.ToolBarMixin",
+    "gtceu.RingMixin",
+    "gtceu.FluidMeshMixin"
   ],
   "injectors": {
     "defaultRequire": 1
