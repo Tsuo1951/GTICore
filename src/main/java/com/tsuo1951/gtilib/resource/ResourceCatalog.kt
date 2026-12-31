@@ -1,5 +1,8 @@
 package com.tsuo1951.gtilib.resource
 
+import java.nio.file.Files
+import java.nio.file.NoSuchFileException
+import java.nio.file.Path
 import java.util.Collections
 import java.util.function.Consumer
 import java.util.zip.ZipFile
@@ -15,6 +18,8 @@ class ResourceCatalog private constructor(
     enum class Root { ASSETS, DATA }
 
     fun namespaces(root: Root): Set<String> = Collections.unmodifiableSet(index(root).keys)
+
+    internal fun hasNamespace(root: Root, namespace: String): Boolean = index(root).containsKey(namespace)
 
     fun contains(root: Root, namespace: String, path: String): Boolean {
         val paths = index(root)[namespace] ?: return false
@@ -58,19 +63,41 @@ class ResourceCatalog private constructor(
             return ResourceCatalog(assets, data)
         }
 
+        /** Indexes the visible files of an assets or data tree through its own filesystem. */
+        @JvmStatic
+        fun scanTree(root: Root, directory: Path): ResourceCatalog {
+            val index = HashMap<String, MutableList<String>>()
+            val files = try {
+                Files.find(directory, Int.MAX_VALUE, { _, attributes -> attributes.isRegularFile })
+            } catch (_: NoSuchFileException) {
+                null
+            }
+            val separator = directory.fileSystem.separator
+            files?.use { stream ->
+                stream.forEach { path ->
+                    val relative = directory.relativize(path).toString()
+                    add(index, if (separator == "/") relative else relative.replace(separator, "/"), 0)
+                }
+            }
+            for (paths in index.values) paths.sort()
+            return if (root == Root.ASSETS) ResourceCatalog(index, emptyMap()) else ResourceCatalog(emptyMap(), index)
+        }
+
+        internal fun validNamespace(namespace: String) = namespace.isNotEmpty() && namespace != "." && namespace != ".." && namespace.all(::isValidChar)
+
         private fun add(index: MutableMap<String, MutableList<String>>, name: String, start: Int) {
             val slash = name.indexOf('/', start)
             if (slash <= start) return
             val namespace = name.substring(start, slash)
             val path = name.substring(slash + 1)
-            if (namespace == "." || namespace == ".." || !namespace.all(::isValidChar)) return
+            if (!validNamespace(namespace)) return
             if (!isValidPath(path)) return
             index.getOrPut(namespace) { ArrayList() }.add(path)
         }
 
         private fun isValidChar(c: Char) = c in 'a'..'z' || c in '0'..'9' || c == '_' || c == '-' || c == '.'
 
-        private fun isValidPath(path: String): Boolean {
+        internal fun isValidPath(path: String): Boolean {
             var start = 0
             for (i in 0..path.length) {
                 if (i == path.length || path[i] == '/') {
