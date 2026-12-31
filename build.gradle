@@ -64,9 +64,6 @@ repositories {
 		name = "TerraformersMC"
 		url = "https://maven.terraformersmc.com/"
 	}
-    maven {
-        url = "https://thedarkcolour.github.io/KotlinForForge/"
-    }
 	exclusiveContent {
         forRepository {
             maven {
