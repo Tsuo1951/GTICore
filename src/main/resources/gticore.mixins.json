@@ -8,8 +8,16 @@
     "FilePackResourcesMixin",
     "ForgePathPackResourcesMixin"
   ],
-  "client": [],
+  "client": [
+    "startup.BootstrapTimingMixin",
+    "startup.ForgeLoaderTimingMixin",
+    "startup.RegistryTimingMixin",
+    "startup.ResourceReloadTimingMixin",
+    "startup.ModelManagerTimingMixin",
+    "startup.ModelBakeryTimingMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }
 }
+

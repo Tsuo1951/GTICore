@@ -2,6 +2,7 @@ package com.tsuo1951.gticore.client;
 
 import com.tsuo1951.gticore.GTICore;
 import com.tsuo1951.gtilib.resource.ResourceCache;
+import com.tsuo1951.gtilib.startup.StartupProfiler;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -9,6 +10,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.ForgeHooksClient;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -32,7 +34,9 @@ public final class StartupTimeOverlay {
 
         // Capture once, even when returning to the title screen or reloading packs.
         if (label == null) {
+            long now = System.nanoTime();
             label = captureTime();
+            StartupProfiler.finish(GTICore.LOGGER, "First title screen", now);
             ResourceCache.onTitleScreen();
         }
 
@@ -41,6 +45,12 @@ public final class StartupTimeOverlay {
         int x = Math.max(2, title.width - 2 - font.width(label));
         int y = title.height - 10 - line * (font.lineHeight + 1);
         event.getGuiGraphics().drawString(font, label, x, y, 0xFFFFFFFF);
+    }
+
+    @SubscribeEvent
+    public static void onLogin(ClientPlayerNetworkEvent.LoggingIn event) {
+        // Quick Play can enter a world without ever drawing the title screen.
+        StartupProfiler.finish(GTICore.LOGGER, "First login", System.nanoTime());
     }
 
     private static Component captureTime() {
@@ -59,3 +69,4 @@ public final class StartupTimeOverlay {
         return Component.translatable(key, time);
     }
 }
+
