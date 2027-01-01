@@ -1,4 +1,5 @@
 {
+  "key.gticore.compare_chunks": "Compare GTI chunk batching",
   "gticore.title.startup": "Startup %s",
   "gticore.title.since_mod": "Since GTICore %s"
 }

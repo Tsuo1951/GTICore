@@ -1,6 +1,7 @@
 {
   "required": true,
   "package": "com.tsuo1951.gtilib.mixins",
+  "plugin": "com.tsuo1951.gtilib.RenderMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "minVersion": "0.8",
   "refmap": "mixins.gticore.refmap.json",
@@ -11,6 +12,7 @@
     "gtceu.MachineItemMixin",
     "gtceu.ToolBarMixin",
     "gtceu.RingMixin",
+    "embeddium.TerrainCommandsMixin",
     "forge.StaticSurfaceMixin",
     "lowdraglib.NeighborhoodProbeMixin",
     "ferritecore.PropertyRouteMixin",
