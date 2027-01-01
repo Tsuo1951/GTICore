@@ -11,6 +11,9 @@
     "gtceu.MachineItemMixin",
     "gtceu.ToolBarMixin",
     "gtceu.RingMixin",
+    "forge.StaticSurfaceMixin",
+    "lowdraglib.NeighborhoodProbeMixin",
+    "ferritecore.PropertyRouteMixin",
     "gtceu.FluidMeshMixin"
   ],
   "injectors": {

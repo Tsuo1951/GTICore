@@ -1,8 +1,17 @@
 # GTILib • Renderização experimental
 
-Esta cópia do GTICore parte da main `1a7b3e04b2c225afcb262b2d27fc91b28c4a3a04`. O alvo é Minecraft 1.20.1, Forge 47.4.28, GTCEu 7.5.3 e Java 17. O ZIP contém o projeto completo para desenvolvimento. A implementação passou por revisão de código, sem compilação, testes ou medição de FPS.
+Esta cópia do GTICore parte da main `a8b5c4a632cbac020ee983fe3f78d750879d1407`. O alvo é Minecraft 1.20.1, Forge 47.4.28, GTCEu 7.5.3 e Java 17. O ZIP contém o projeto completo para desenvolvimento. A implementação passou por revisão de código, sem compilação, testes ou medição de FPS.
 
-## O que mudou
+## Modelos e propriedades
+
+Estas quatro opções vêm ativadas no cliente. O efeito esperado está principalmente na reconstrução de seções de chunks. Os contadores antigos não medem estes caminhos.
+
+- **SurfaceSlots** guarda o último resultado por direção e um para faces gerais de cada modelo simples da LDLib 1.0.40.b. Confere a identidade do estado, da camada e da lista de origem. Para texturas conectadas, recalcula as conexões e compara o padrão inteiro. A troca de modelos no recarregamento de recursos descarta os dados associados.
+- **TileNeighborhood** evita procurar vizinhos em faces sem textura conectada. Nas máquinas no mundo, mantém a conversão de luz e o deslocamento da LDLib. A lista resultante continua editável pelo GTCEu. A inspeção de metadados tem custo e pode compensar menos em faces com muitos quads.
+- **ParentPayload** evita copiar dados vazios e repetir a leitura de vizinhos na delegação ao modelo base. Mantém a consulta de dados ao modelo pai e preserva as propriedades extras.
+- **PropertySlots** memoriza até oito índices por mapa do FerriteCore com cinco ou mais propriedades. Compara as chaves por identidade. Colisões seguem a consulta normal. Esse mixin é opcional, depende do método getKeyFor e pode não ter efeito em outras versões. Em um cliente com servidor integrado, pode atingir também as consultas do servidor na mesma JVM.
+
+## Otimizações anteriores
 
 - **Prévia no mundo.** Ao preparar os buffers, o GTILib calcula o volume ocupado e acrescenta dois blocos de margem. O cliente pode pular a prévia inteira quando ela fica fora da visão. Prévia com renderizadores de entidades de bloco continua no caminho original. Os blocos da prévia têm escala de 80%, por isso o GTILib mantém as faces visíveis entre eles.
 - **Itens de máquinas.** Cada modelo estático elegível mantém até sete listas de quads, uma por direção e uma para as faces gerais. O cache acompanha a vida do modelo. As máquinas colocadas no mundo, os modelos dinâmicos, as variantes aleatórias e as transformações de raiz seguem o caminho do GTCEu.
@@ -20,6 +29,10 @@ As opções são lidas uma vez por sessão. Use valores em minúsculas. Para obs
 | `-Dgticore.render.enabled=false` | Mantém o fluxo original nos métodos interceptados. Os mixins continuam carregados. |
 | `-Dgtilib.faceCulling=false` | Desativa o descarte de prévias e o cache das máscaras de volumes. Preserva o comportamento nativo do GTCEu. |
 | `-Dgticore.render.preview=false` | Desativa só o descarte de prévias. Útil em caso de modelos que ultrapassam a margem. |
+| `-Dgticore.render.faces=false` | Desativa o cache de faces simples. |
+| `-Dgticore.render.connections=false` | Desativa o atalho para texturas sem conexão na reconstrução dos quads. |
+| `-Dgticore.render.modelData=false` | Desativa os atalhos de dados vazios e de delegação ao modelo base. |
+| `-Dgticore.render.properties=false` | Desativa o cache de índices do FerriteCore. |
 | `-Dgticore.render.items=false` | Desativa o cache de itens de máquinas. |
 | `-Dgticore.render.bars=false` | Restaura o desenho original das barras. |
 | `-Dgticore.render.rings=false` | Restaura o cálculo original dos anéis. |

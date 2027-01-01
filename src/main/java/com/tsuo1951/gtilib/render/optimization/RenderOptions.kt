@@ -10,6 +10,10 @@ object RenderOptions {
     @JvmField val fluids = enabled && flag("fluids", true)
     @JvmField val sprites = fluids && flag("sprites", false)
     @JvmField val preview = enabled && flag("preview", true)
+    @JvmField val faces = enabled && flag("faces", true)
+    @JvmField val connections = enabled && flag("connections", true)
+    @JvmField val modelData = enabled && flag("modelData", true)
+    @JvmField val properties = enabled && flag("properties", true)
     @JvmField val stats = enabled && flag("stats", false)
 
     private fun flag(key: String, default: Boolean): Boolean =
