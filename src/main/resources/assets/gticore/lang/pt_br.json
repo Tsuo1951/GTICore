@@ -1,4 +1,11 @@
 {
   "gticore.title.startup": "Inicialização %s",
-  "gticore.title.since_mod": "Desde o GTICore %s"
+  "gticore.title.since_mod": "Desde o GTICore %s",
+  "gticore.steam.title": "Paralelismo",
+  "gticore.steam.active": "Em execução",
+  "gticore.steam.steam": "Vapor exigido",
+  "gticore.steam.next": "Vale no próximo ciclo",
+  "gticore.steam.toggle": "Abrir ou fechar ajuste de paralelos",
+  "gticore.steam.summary": "Paralelos: %s ativos / limite %s",
+  "gticore.steam.range": "Limite de 1 a 32. O custo de vapor aumenta por paralelo em execução."
 }
