@@ -1,7 +1,5 @@
 # GTILib • Renderização experimental
 
-Esta cópia do GTICore parte da main `a8b5c4a632cbac020ee983fe3f78d750879d1407`. O alvo é Minecraft 1.20.1, Forge 47.4.28, GTCEu 7.5.3 e Java 17. O ZIP contém o projeto completo para desenvolvimento. A implementação passou por revisão de código, sem compilação, testes ou medição de FPS.
-
 ## Modelos e propriedades
 
 Estas quatro opções vêm ativadas no cliente. O efeito esperado está principalmente na reconstrução de seções de chunks. Os contadores antigos não medem estes caminhos.
