@@ -1,11 +1,5 @@
 {
   "gticore.title.startup": "Startup %s",
   "gticore.title.since_mod": "Since GTICore %s",
-  "gticore.steam.title": "Parallel processing",
-  "gticore.steam.active": "Active runs",
-  "gticore.steam.steam": "Steam cost",
-  "gticore.steam.next": "Applies next cycle",
-  "gticore.steam.toggle": "Toggle parallel settings",
-  "gticore.steam.summary": "Parallels: %s active / limit %s",
-  "gticore.steam.range": "Limit from 1 to 32. Steam cost scales with active runs."
+  "gticore.steam.summary": "Parallel recipes: %s/%s"
 }

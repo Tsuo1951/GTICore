@@ -4,9 +4,7 @@
   "compatibilityLevel": "JAVA_17",
   "minVersion": "0.8",
   "refmap": "mixins.gticore.refmap.json",
-  "mixins": [
-    "steam.SteamControllerMixin"
-  ],
+  "mixins": [],
   "client": [
     "startup.BootstrapTimingMixin",
     "startup.ForgeLoaderTimingMixin",
