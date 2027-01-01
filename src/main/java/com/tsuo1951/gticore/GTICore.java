@@ -1,7 +1,10 @@
 package com.tsuo1951.gticore;
 
 import com.tsuo1951.gticore.steam.GTISteamCreativeTab;
+import com.tsuo1951.gticore.steam.GTISteamMultiblocks;
 
+import com.gregtechceu.gtceu.api.GTCEuAPI;
+import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 
 import net.minecraft.resources.ResourceLocation;
@@ -20,12 +23,18 @@ public class GTICore {
     public static final GTRegistrate REGISTRATE = GTRegistrate.create(MOD_ID);
 
     public GTICore() {
+        var modBus = FMLJavaModLoadingContext.get().getModEventBus();
+
         REGISTRATE.registerRegistrate();
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(GTISteamCreativeTab::addToTab);
+        modBus.addGenericListener(MachineDefinition.class, this::registerMachines);
+        modBus.addListener(GTISteamCreativeTab::addToTab);
+    }
+
+    private void registerMachines(GTCEuAPI.RegisterEvent<ResourceLocation, MachineDefinition> event) {
+        GTISteamMultiblocks.register();
     }
 
     public static ResourceLocation id(String path) {
         return new ResourceLocation(MOD_ID, path);
     }
 }
-
