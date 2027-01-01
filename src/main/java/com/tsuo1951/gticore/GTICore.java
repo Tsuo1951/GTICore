@@ -1,6 +1,6 @@
 package com.tsuo1951.gticore;
 
-import com.tsuo1951.gticore.steam.TurbinedSteamMacerator;
+import com.tsuo1951.gticore.steam.GTISteamCreativeTab;
 
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 
@@ -21,7 +21,7 @@ public class GTICore {
 
     public GTICore() {
         REGISTRATE.registerRegistrate();
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(TurbinedSteamMacerator::addToTab);
+        FMLJavaModLoadingContext.get().getModEventBus().addListener(GTISteamCreativeTab::addToTab);
     }
 
     public static ResourceLocation id(String path) {

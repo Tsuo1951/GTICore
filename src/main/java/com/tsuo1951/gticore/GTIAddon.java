@@ -1,6 +1,6 @@
 package com.tsuo1951.gticore;
 
-import com.tsuo1951.gticore.steam.TurbinedSteamMacerator;
+import com.tsuo1951.gticore.steam.GTISteamMultiblocks;
 
 import com.gregtechceu.gtceu.api.addon.GTAddon;
 import com.gregtechceu.gtceu.api.addon.IGTAddon;
@@ -16,7 +16,7 @@ public class GTIAddon implements IGTAddon {
 
     @Override
     public void initializeAddon() {
-        TurbinedSteamMacerator.init();
+        GTISteamMultiblocks.register();
     }
 
     @Override
