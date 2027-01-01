@@ -1,6 +1,6 @@
 package com.tsuo1951.gtilib.render.optimization
 
-/** Read once on the client. The optional terrain mixin also checks its startup flags before application. */
+/** Read once on the client. No extra files, mixin plugins or mod discovery. */
 object RenderOptions {
     private val enabled = flag("enabled", true)
 
@@ -14,7 +14,6 @@ object RenderOptions {
     @JvmField val connections = enabled && flag("connections", true)
     @JvmField val modelData = enabled && flag("modelData", true)
     @JvmField val properties = enabled && flag("properties", true)
-    @JvmField val chunkBatch = enabled && flag("chunkBatch", true)
     @JvmField val stats = enabled && flag("stats", false)
 
     private fun flag(key: String, default: Boolean): Boolean =

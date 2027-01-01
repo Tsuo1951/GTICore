@@ -1,13 +1,5 @@
 # GTILib • Renderização experimental
 
-## Agrupamento de terreno por quadro
-
-O GTILib combina comandos consecutivos do Embeddium 0.3.31 em JVM de 64 bits quando os vértices são contíguos e os índices começam em zero. Conserva a ordem e os espaços entre faces descartadas. Cada grupo combinado aceita até 16.384 quads. A passagem ordenada dos translúcidos usa outro caminho. O benefício depende do custo dos comandos no driver.
-
-Em Controles, procure “Comparar agrupamento de chunks do GTI”. A tecla padrão é F8, que pode ser vinculada a um botão do launcher. O ciclo é painel ligado com agrupamento ON, painel com agrupamento OFF e painel oculto com o padrão restaurado. O atalho só altera esta otimização e não salva a escolha.
-
-Com a câmera parada e o terreno carregado, compare três janelas de cinco segundos por modo e repita na ordem inversa. O painel mostra FPS médio, tempo médio por quadro e comandos por quadro antes e depois. A contagem representa comandos dentro dos lotes, não chamadas OpenGL. Zero comandos indica que o caminho não foi observado. Abrir uma tela interrompe a amostra.
-
 ## Modelos e propriedades
 
 Estas quatro opções vêm ativadas no cliente. O efeito esperado está principalmente na reconstrução de seções de chunks. Os contadores antigos não medem estes caminhos.
@@ -32,10 +24,9 @@ As opções são lidas uma vez por sessão. Use valores em minúsculas. Para obs
 
 | Argumento | Efeito |
 | --- | --- |
-| `-Dgticore.render.enabled=false` | Mantém o fluxo original nos métodos interceptados. O mixin de terreno é omitido. |
+| `-Dgticore.render.enabled=false` | Mantém o fluxo original nos métodos interceptados. Os mixins continuam carregados. |
 | `-Dgtilib.faceCulling=false` | Desativa o descarte de prévias e o cache das máscaras de volumes. Preserva o comportamento nativo do GTCEu. |
 | `-Dgticore.render.preview=false` | Desativa só o descarte de prévias. Útil em caso de modelos que ultrapassam a margem. |
-| `-Dgticore.render.chunkBatch=false` | Desativa a integração de terreno desde a inicialização, inclusive a alternância por tecla. |
 | `-Dgticore.render.faces=false` | Desativa o cache de faces simples. |
 | `-Dgticore.render.connections=false` | Desativa o atalho para texturas sem conexão na reconstrução dos quads. |
 | `-Dgticore.render.modelData=false` | Desativa os atalhos de dados vazios e de delegação ao modelo base. |
