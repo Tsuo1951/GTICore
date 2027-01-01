@@ -1,7 +1,5 @@
 package com.tsuo1951.gticore;
 
-import com.tsuo1951.gticore.steam.GTISteamMultiblocks;
-
 import com.gregtechceu.gtceu.api.addon.GTAddon;
 import com.gregtechceu.gtceu.api.addon.IGTAddon;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
@@ -15,9 +13,7 @@ public class GTIAddon implements IGTAddon {
     }
 
     @Override
-    public void initializeAddon() {
-        GTISteamMultiblocks.register();
-    }
+    public void initializeAddon() {}
 
     @Override
     public String addonModId() {
