@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PFP",
+    "GBG",
+    "PFP"
+  ],
+  "key": {
+    "P": {
+      "tag": "forge:plates/bronze"
+    },
+    "F": {
+      "item": "minecraft:flint"
+    },
+    "G": {
+      "tag": "forge:gears/bronze"
+    },
+    "B": {
+      "item": "gtceu:steam_machine_casing"
+    }
+  },
+  "result": {
+    "item": "gticore:grinding_chamber",
+    "count": 4
+  }
+}

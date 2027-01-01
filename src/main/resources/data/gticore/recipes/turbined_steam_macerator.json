@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BTB",
+    "MGM",
+    "PCP"
+  ],
+  "key": {
+    "B": {
+      "item": "gtceu:steam_machine_casing"
+    },
+    "T": {
+      "item": "gticore:bronze_turbine_casing"
+    },
+    "M": {
+      "item": "gtceu:lp_steam_macerator"
+    },
+    "G": {
+      "item": "gtceu:bronze_gearbox"
+    },
+    "P": {
+      "tag": "forge:plates/bronze"
+    },
+    "C": {
+      "item": "gtceu:bronze_pipe_casing"
+    }
+  },
+  "result": {
+    "item": "gticore:turbined_steam_macerator",
+    "count": 1
+  }
+}

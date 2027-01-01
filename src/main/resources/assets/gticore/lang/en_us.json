@@ -1,5 +1,12 @@
 {
   "gticore.title.startup": "Startup %s",
   "gticore.title.since_mod": "Since GTICore %s",
-  "gticore.steam.summary": "Parallel recipes: %s/%s"
+  "gticore.steam.summary": "Parallel recipes: %s/%s",
+  "block.gticore.steam_pressure_valve": "Steam Pressure Valve",
+  "block.gticore.grinding_chamber": "Grinding Chamber",
+  "block.gticore.bronze_turbine_casing": "Bronze Turbine Casing",
+  "block.gticore.turbined_steam_macerator": "Turbined Steam Macerator",
+  "gticore.macerator.parallel": "Up to %s parallel recipes for the steam cost of one • Primary output only",
+  "gticore.macerator.structure": "9 × 7 × 5 • Five pressure valves on each tower",
+  "gticore.macerator.ports": "Rear connections for steam, item input and item output"
 }

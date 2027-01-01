@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "CRC",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "tag": "forge:plates/bronze"
+    },
+    "R": {
+      "tag": "forge:rotors/bronze"
+    },
+    "C": {
+      "item": "gtceu:bronze_pipe_casing"
+    }
+  },
+  "result": {
+    "item": "gticore:bronze_turbine_casing",
+    "count": 3
+  }
+}

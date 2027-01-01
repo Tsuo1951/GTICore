@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "gticore:block/steam_pressure_valve"
+    }
+  }
+}

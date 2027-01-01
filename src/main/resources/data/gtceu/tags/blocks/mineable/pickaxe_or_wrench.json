@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "gticore:steam_pressure_valve",
+    "gticore:grinding_chamber",
+    "gticore:bronze_turbine_casing",
+    "gticore:turbined_steam_macerator"
+  ]
+}

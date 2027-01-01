@@ -1,9 +1,12 @@
 package com.tsuo1951.gticore;
 
+import com.tsuo1951.gticore.steam.TurbinedSteamMacerator;
+
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -18,6 +21,7 @@ public class GTICore {
 
     public GTICore() {
         REGISTRATE.registerRegistrate();
+        FMLJavaModLoadingContext.get().getModEventBus().addListener(TurbinedSteamMacerator::addToTab);
     }
 
     public static ResourceLocation id(String path) {

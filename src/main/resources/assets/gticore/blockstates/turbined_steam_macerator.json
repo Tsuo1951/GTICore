@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "gticore:block/machine/turbined_steam_macerator",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "gticore:block/machine/turbined_steam_macerator",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "gticore:block/machine/turbined_steam_macerator",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "gticore:block/machine/turbined_steam_macerator",
+      "y": 270
+    }
+  }
+}

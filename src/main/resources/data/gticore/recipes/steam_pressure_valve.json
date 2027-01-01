@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "GCG",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "tag": "forge:plates/bronze"
+    },
+    "G": {
+      "tag": "forge:gears/bronze"
+    },
+    "C": {
+      "item": "gtceu:bronze_pipe_casing"
+    }
+  },
+  "result": {
+    "item": "gticore:steam_pressure_valve",
+    "count": 2
+  }
+}

@@ -1,5 +1,12 @@
 {
   "gticore.title.startup": "Inicialização %s",
   "gticore.title.since_mod": "Desde o GTICore %s",
-  "gticore.steam.summary": "Receitas em paralelo: %s/%s"
+  "gticore.steam.summary": "Receitas em paralelo: %s/%s",
+  "block.gticore.steam_pressure_valve": "Válvula de pressão de vapor",
+  "block.gticore.grinding_chamber": "Câmara de moagem",
+  "block.gticore.bronze_turbine_casing": "Carcaça de turbina de bronze",
+  "block.gticore.turbined_steam_macerator": "Macerador a vapor turbinado",
+  "gticore.macerator.parallel": "Até %s receitas em paralelo com o vapor de uma • Apenas o produto principal",
+  "gticore.macerator.structure": "9 × 7 × 5 • Cinco válvulas de pressão em cada torre",
+  "gticore.macerator.ports": "Conexões traseiras para vapor, entrada e saída de itens"
 }
